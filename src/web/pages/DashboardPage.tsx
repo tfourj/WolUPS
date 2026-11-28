@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { UpsIconGlyph } from "@/components/UpsIcon";
 import { api } from "@/lib/api";
 import { formatRuntime, timeAgo, upsState } from "@/lib/format";
-import type { Overview, Ups } from "@/lib/types";
+import type { AppSettings, Overview, Ups } from "@/lib/types";
 
 function UpsCard({ ups }: { ups: Ups }) {
   const state = upsState(ups.status, ups.reachable);
@@ -58,76 +58,98 @@ function UpsIconTabs({
   ups,
   value,
   onChange,
+  labeled,
 }: {
   ups: Ups[];
   value: string;
   onChange: (id: string) => void;
+  labeled: boolean;
 }) {
   return (
     <Tabs value={value} onValueChange={onChange}>
       <TabsList>
-        {ups.map((u) => (
-          // The tooltip trigger sits inside the tab so its data-state does not replace the tab's.
-          <TabsTrigger key={u.id} value={u.id} aria-label={u.name} className="p-0">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="flex h-full items-center px-2">
-                  <UpsIconGlyph icon={u.icon} />
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{u.name}</TooltipContent>
-            </Tooltip>
-          </TabsTrigger>
-        ))}
+        {ups.map((u) =>
+          labeled ? (
+            <TabsTrigger key={u.id} value={u.id}>
+              <UpsIconGlyph icon={u.icon} />
+              {u.name}
+            </TabsTrigger>
+          ) : (
+            // The tooltip trigger sits inside the tab so its data-state does not replace the tab's.
+            <TabsTrigger key={u.id} value={u.id} aria-label={u.name} className="p-0">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex h-full items-center px-2">
+                    <UpsIconGlyph icon={u.icon} />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{u.name}</TooltipContent>
+              </Tooltip>
+            </TabsTrigger>
+          ),
+        )}
       </TabsList>
     </Tabs>
   );
 }
 
+type SwitcherMode = "labeled" | "icons" | "select";
+
 /**
- * Whether the icon tabs fit on one line beside the title, so they never clip. The range tabs may wrap below them,
- * like they do below the select. Both are measured from hidden copies, so the answer does not depend on which
- * picker is showing.
+ * Picks the widest UPS switcher that fits on one line beside the title, so it never clips: tabs with names, then
+ * icons only, then the select. The range tabs may wrap below it. Everything is measured from hidden copies, so the
+ * answer does not depend on which switcher is showing.
  */
-function useIconsFit(
-  refs: Record<"header" | "title" | "icons", RefObject<HTMLElement | null>>,
+function useSwitcherMode(
+  refs: Record<"header" | "title" | "labeled" | "icons", RefObject<HTMLElement | null>>,
   active: boolean,
+  iconsOnly: boolean,
   layoutKey: string,
-) {
-  const [fits, setFits] = useState(false);
+): SwitcherMode {
+  const [mode, setMode] = useState<SwitcherMode>("select");
 
   useLayoutEffect(() => {
     const header = refs.header.current;
     if (!active || !header) {
-      setFits(false);
+      setMode("select");
       return;
     }
     const measure = () => {
       const style = getComputedStyle(header);
       const width = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const titleWidth = refs.title.current?.offsetWidth ?? 0;
-      const iconsWidth = refs.icons.current?.offsetWidth ?? 0;
-      setFits(titleWidth + (parseFloat(style.columnGap) || 0) + iconsWidth <= width);
+      const room = width - (refs.title.current?.offsetWidth ?? 0) - (parseFloat(style.columnGap) || 0);
+      const fits = (el: HTMLElement | null) => !!el && el.offsetWidth <= room;
+      if (!iconsOnly && fits(refs.labeled.current)) setMode("labeled");
+      else if (fits(refs.icons.current)) setMode("icons");
+      else setMode("select");
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(header);
     return () => observer.disconnect();
-  }, [active, layoutKey]);
+  }, [active, iconsOnly, layoutKey]);
 
-  return fits;
+  return mode;
 }
 
 function BatteryHistoryCard({ ups }: { ups: Ups[] }) {
   const [chartUps, setChartUps] = useState<string>("");
   const [range, setRange] = useState("24h");
+  const { data: settings } = useQuery({
+    queryKey: ["settings"],
+    queryFn: () => api.get<{ settings: AppSettings }>("/settings"),
+  });
+  const iconsOnly = settings?.settings.chartIconsOnly ?? false;
   const refs = {
     header: useRef<HTMLDivElement>(null),
     title: useRef<HTMLSpanElement>(null),
+    labeled: useRef<HTMLDivElement>(null),
     icons: useRef<HTMLDivElement>(null),
   };
   const allIcons = ups.length > 1 && ups.every((u) => u.icon);
-  const iconsFit = useIconsFit(refs, allIcons, ups.map((u) => `${u.id}:${u.icon}`).join());
+  const layoutKey = ups.map((u) => `${u.id}:${u.icon}:${u.name}`).join();
+  const mode = useSwitcherMode(refs, allIcons, iconsOnly, layoutKey);
+  const measurer = "invisible absolute top-0 right-0 w-max";
 
   useEffect(() => {
     if (!chartUps && ups.length) setChartUps(ups[0].id);
@@ -143,13 +165,18 @@ function BatteryHistoryCard({ ups }: { ups: Ups[] }) {
           </span>
         </CardTitle>
         <CardAction className="relative flex flex-wrap items-center gap-2">
-          {allIcons && (
-            <div ref={refs.icons} className="invisible absolute top-0 right-0 w-max" aria-hidden inert>
-              <UpsIconTabs ups={ups} value={chartUps} onChange={() => {}} />
+          {allIcons && !iconsOnly && (
+            <div ref={refs.labeled} className={measurer} aria-hidden inert>
+              <UpsIconTabs ups={ups} value={chartUps} onChange={() => {}} labeled />
             </div>
           )}
-          {allIcons && iconsFit ? (
-            <UpsIconTabs ups={ups} value={chartUps} onChange={setChartUps} />
+          {allIcons && (
+            <div ref={refs.icons} className={measurer} aria-hidden inert>
+              <UpsIconTabs ups={ups} value={chartUps} onChange={() => {}} labeled={false} />
+            </div>
+          )}
+          {mode !== "select" ? (
+            <UpsIconTabs ups={ups} value={chartUps} onChange={setChartUps} labeled={mode === "labeled"} />
           ) : (
             ups.length > 1 && (
               <Select value={chartUps} onValueChange={setChartUps}>
