@@ -14,6 +14,7 @@ WolUPS/
 │   │   ├── templates.ts             Template rendering and resolution
 │   │   ├── template-presets.ts      Ready-made template sets
 │   │   ├── time.ts                  Time display preferences and notification time format
+│   │   ├── ups-icons.ts             Icons a UPS can show
 │   │   └── version.ts               Version comparison
 │   ├── server/
 │   │   ├── index.ts                 Entry point: Hono app, WebSocket, background jobs

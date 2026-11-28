@@ -1,6 +1,7 @@
 import type { EventType, Severity } from "@shared/events";
 import type { ChannelType } from "@shared/channels";
 import type { TimePreferences } from "@shared/time";
+import type { UpsIcon } from "@shared/ups-icons";
 
 export type Outage = {
   id: string;
@@ -15,6 +16,7 @@ export type Ups = {
   id: string;
   name: string;
   description: string | null;
+  icon: UpsIcon | null;
   /** Set when a NUT host's agent manages this UPS. */
   nutHostId: string | null;
   host: string;
@@ -160,6 +162,7 @@ export type AppSettings = {
   agentUpdateCheckMinutes: number;
   eventRetentionDays: number;
   sampleRetentionDays: number;
+  chartIconsOnly: boolean;
   time: TimePreferences;
   templates: Record<string, { title: string; body: string }>;
 };

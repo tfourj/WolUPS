@@ -9,6 +9,9 @@
 4. Choose **Install agent** on a device and run the command on that machine (see [Agents](#agents)).
 5. In **Channels**, add a channel and press **Test**.
 
+When every UPS has an icon, the battery history chart switches between them with icon tabs instead of a list.
+**Settings → General → Dashboard** hides the names next to the icons.
+
 ## Environment variables
 
 | Variable             | Default                 | Description                                                    |

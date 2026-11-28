@@ -82,12 +82,14 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
 await api("PATCH", "/settings", { pollIntervalSec: 5 });
 const rack = await api<{ id: string }>("POST", "/ups", {
   name: "Rack UPS",
+  icon: "server",
   host: "127.0.0.1",
   port: 3493,
   upsName: "ups",
 });
 const office = await api<{ id: string }>("POST", "/ups", {
   name: "Office UPS",
+  icon: "computer",
   host: "127.0.0.1",
   port: 3494,
   upsName: "ups",

@@ -57,6 +57,13 @@
       "when": 1794763516987,
       "tag": "0007_nut_hosts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795875619992,
+      "tag": "0008_ups_icon",
+      "breakpoints": true
     }
   ]
 }

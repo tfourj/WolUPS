@@ -4,7 +4,7 @@ import { Eye, EyeOff, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { DEFAULT_TEMPLATE, EVENT_LABELS, EVENT_TYPES, TEMPLATE_VARIABLES, type EventType } from "@shared/events";
 import { matchTemplatePreset, TEMPLATE_PRESETS } from "@shared/template-presets";
-import { Field } from "@/components/common";
+import { Field, SwitchRow } from "@/components/common";
 import { TemplatePreview } from "@/components/TemplatePreview";
 import { TimeSettings } from "@/components/TimeSettings";
 import { WAKE_DELIVERY_KEY, WakeDeliveryStatus } from "@/components/WakeDeliveryStatus";
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
@@ -172,6 +173,21 @@ function GeneralTab({ data, onSave }: { data: SettingsResponse; onSave: (p: Part
         serverTimezone={sys.timezone}
         onSave={(time) => onSave({ time })}
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Dashboard</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <SwitchRow label="Icons only in battery history" help="Hide UPS names next to their icons">
+            <Switch
+              checked={data.settings.chartIconsOnly}
+              onCheckedChange={(chartIconsOnly) => onSave({ chartIconsOnly })}
+              aria-label="Icons only in battery history"
+            />
+          </SwitchRow>
+        </CardContent>
+      </Card>
     </div>
   );
 }

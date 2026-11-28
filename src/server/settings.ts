@@ -21,6 +21,8 @@ export const appSettingsSchema = z.object({
   agentUpdateCheckMinutes: z.number().int().min(5).max(1440).default(15),
   eventRetentionDays: z.number().int().min(1).max(3650).default(90),
   sampleRetentionDays: z.number().int().min(1).max(365).default(30),
+  /** Show only icons, without UPS names, in the battery history UPS switcher. */
+  chartIconsOnly: z.boolean().default(false),
   time: z
     .object({
       timezone: z.string().refine(isValidTimeZone, "Unknown timezone").nullable().default(null),
