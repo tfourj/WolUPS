@@ -4,6 +4,7 @@ import {
   Download,
   FileText,
   MoreHorizontal,
+  Pencil,
   Plus,
   Power,
   PowerOff,
@@ -28,6 +29,7 @@ import {
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/mutations";
 import type { NutHost } from "@/lib/types";
+import { NutHostEditDialog } from "./NutHostEditDialog";
 import type { WizardStep } from "./NutHostWizard";
 
 function LogsDialog({ host, onClose }: { host: NutHost | null; onClose: () => void }) {
@@ -82,6 +84,7 @@ export function NutHostCards({
   onOpenWizard: (host: NutHost, step: WizardStep) => void;
 }) {
   const [logsFor, setLogsFor] = useState<NutHost | null>(null);
+  const [editing, setEditing] = useState<NutHost | null>(null);
   const restart = useAction((h: NutHost) => api.post(`/nut-hosts/${h.id}/service`, { action: "restart" }), {
     invalidate: [["nut-hosts"]],
     success: "NUT restarted",
@@ -150,6 +153,10 @@ export function NutHostCards({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setEditing(host)}>
+                    <Pencil />
+                    Edit
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onOpenWizard(host, "check")} disabled={!host.agent?.connected}>
                     <Plus />
                     {host.ups.length ? "Add UPS" : "Continue setup"}
@@ -228,6 +235,7 @@ export function NutHostCards({
         );
       })}
       <LogsDialog host={logsFor} onClose={() => setLogsFor(null)} />
+      <NutHostEditDialog host={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

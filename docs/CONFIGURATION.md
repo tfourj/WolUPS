@@ -79,7 +79,7 @@ listen address, and the host card shows **same machine as WolUPS**.
 
 **Manage** in a UPS menu runs instant commands, changes writable settings, edits the UPS's name, description,
 port and serial, and removes it from NUT. The host
-card menu adds more UPS, restarts NUT and shows its logs. **NUT service failed** and **NUT service recovered**
+card menu renames the host, adds more UPS, restarts NUT and shows its logs. **NUT service failed** and **NUT service recovered**
 notify you when a driver, upsd or upsmon stops, upsd stops listening, or upsmon cannot reach a UPS it monitors.
 
 upsmon only shuts down the machine it runs on; WolUPS does not need it. **Turn off upsmon** in the host card menu
