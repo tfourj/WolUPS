@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db/client";
 import { compareNames } from "../../shared/sort";
+import { UPS_ICONS } from "../../shared/ups-icons";
 import { outages, ups, upsSamples } from "../db/schema";
 import { fetchUpsSnapshot, fetchUpsVars, listUps } from "../nut/client";
 import { nutTarget, upsMonitor } from "../monitor/ups-monitor";
@@ -28,6 +29,7 @@ export function serializeUps(row: UpsRow) {
 const upsSchema = z.object({
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(200).nullish(),
+  icon: z.enum(UPS_ICONS).nullish(),
   host: z.string().trim().min(1).max(255),
   port: z.number().int().min(1).max(65535).default(3493),
   upsName: z.string().trim().min(1).max(100),
@@ -53,6 +55,7 @@ upsRoutes.post("/", async (c) => {
     .values({
       name: body.name,
       description: body.description || null,
+      icon: body.icon ?? null,
       host: body.host,
       port: body.port,
       upsName: body.upsName,
