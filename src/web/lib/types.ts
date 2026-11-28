@@ -162,6 +162,7 @@ export type AppSettings = {
   agentUpdateCheckMinutes: number;
   eventRetentionDays: number;
   sampleRetentionDays: number;
+  chartIconsOnly: boolean;
   time: TimePreferences;
   templates: Record<string, { title: string; body: string }>;
 };
