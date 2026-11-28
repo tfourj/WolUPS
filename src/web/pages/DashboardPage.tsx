@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Activity, BatteryCharging, PlugZap, Server, Wifi, Zap } from "lucide-react";
@@ -11,6 +11,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { UpsIconGlyph } from "@/components/UpsIcon";
 import { api } from "@/lib/api";
 import { formatRuntime, timeAgo, upsState } from "@/lib/format";
 import type { Overview, Ups } from "@/lib/types";
@@ -52,9 +54,80 @@ function UpsCard({ ups }: { ups: Ups }) {
   );
 }
 
+function UpsIconTabs({
+  ups,
+  value,
+  onChange,
+}: {
+  ups: Ups[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <Tabs value={value} onValueChange={onChange}>
+      <TabsList>
+        {ups.map((u) => (
+          // The tooltip trigger sits inside the tab so its data-state does not replace the tab's.
+          <TabsTrigger key={u.id} value={u.id} aria-label={u.name} className="p-0">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="flex h-full items-center px-2">
+                  <UpsIconGlyph icon={u.icon} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{u.name}</TooltipContent>
+            </Tooltip>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
+/**
+ * Whether the icon tabs fit on one line beside the title, so they never clip. The range tabs may wrap below them,
+ * like they do below the select. Both are measured from hidden copies, so the answer does not depend on which
+ * picker is showing.
+ */
+function useIconsFit(
+  refs: Record<"header" | "title" | "icons", RefObject<HTMLElement | null>>,
+  active: boolean,
+  layoutKey: string,
+) {
+  const [fits, setFits] = useState(false);
+
+  useLayoutEffect(() => {
+    const header = refs.header.current;
+    if (!active || !header) {
+      setFits(false);
+      return;
+    }
+    const measure = () => {
+      const style = getComputedStyle(header);
+      const width = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const titleWidth = refs.title.current?.offsetWidth ?? 0;
+      const iconsWidth = refs.icons.current?.offsetWidth ?? 0;
+      setFits(titleWidth + (parseFloat(style.columnGap) || 0) + iconsWidth <= width);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [active, layoutKey]);
+
+  return fits;
+}
+
 function BatteryHistoryCard({ ups }: { ups: Ups[] }) {
   const [chartUps, setChartUps] = useState<string>("");
   const [range, setRange] = useState("24h");
+  const refs = {
+    header: useRef<HTMLDivElement>(null),
+    title: useRef<HTMLSpanElement>(null),
+    icons: useRef<HTMLDivElement>(null),
+  };
+  const allIcons = ups.length > 1 && ups.every((u) => u.icon);
+  const iconsFit = useIconsFit(refs, allIcons, ups.map((u) => `${u.id}:${u.icon}`).join());
 
   useEffect(() => {
     if (!chartUps && ups.length) setChartUps(ups[0].id);
@@ -62,22 +135,37 @@ function BatteryHistoryCard({ ups }: { ups: Ups[] }) {
 
   return (
     <Card className="xl:col-span-3">
-      <CardHeader>
-        <CardTitle>Battery history</CardTitle>
-        <CardAction className="flex flex-wrap items-center gap-2">
-          {ups.length > 1 && (
-            <Select value={chartUps} onValueChange={setChartUps}>
-              <SelectTrigger size="sm" className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ups.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>
-                    {u.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      <CardHeader ref={refs.header}>
+        <CardTitle className="relative">
+          Battery history
+          <span ref={refs.title} className="invisible absolute top-0 left-0 whitespace-nowrap" aria-hidden>
+            Battery history
+          </span>
+        </CardTitle>
+        <CardAction className="relative flex flex-wrap items-center gap-2">
+          {allIcons && (
+            <div ref={refs.icons} className="invisible absolute top-0 right-0 w-max" aria-hidden inert>
+              <UpsIconTabs ups={ups} value={chartUps} onChange={() => {}} />
+            </div>
+          )}
+          {allIcons && iconsFit ? (
+            <UpsIconTabs ups={ups} value={chartUps} onChange={setChartUps} />
+          ) : (
+            ups.length > 1 && (
+              <Select value={chartUps} onValueChange={setChartUps}>
+                <SelectTrigger size="sm" className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ups.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      <UpsIconGlyph icon={u.icon} />
+                      {u.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )
           )}
           <Tabs value={range} onValueChange={setRange}>
             <TabsList>
