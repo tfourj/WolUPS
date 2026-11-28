@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { Ban, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
+import { UPS_ICONS, type UpsIcon } from "@shared/ups-icons";
 import { Field } from "@/components/common";
+import { UPS_ICON_INFO } from "@/components/UpsIcon";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -13,6 +15,7 @@ import type { Ups, UpsSnapshot } from "@/lib/types";
 type Form = {
   name: string;
   description: string;
+  icon: UpsIcon | null;
   host: string;
   port: string;
   upsName: string;
@@ -20,7 +23,44 @@ type Form = {
   password: string;
 };
 
-const empty: Form = { name: "", description: "", host: "", port: "3493", upsName: "ups", username: "", password: "" };
+const empty: Form = {
+  name: "",
+  description: "",
+  icon: null,
+  host: "",
+  port: "3493",
+  upsName: "ups",
+  username: "",
+  password: "",
+};
+
+function IconOption({
+  label,
+  selected,
+  onSelect,
+  children,
+}: {
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant={selected ? "secondary" : "ghost"}
+      className={selected ? "ring-ring size-7.5 ring-1" : "text-muted-foreground size-7.5"}
+      role="radio"
+      aria-checked={selected}
+      aria-label={label}
+      title={label}
+      onClick={onSelect}
+    >
+      {children}
+    </Button>
+  );
+}
 
 export function UpsDialog({ open, onOpenChange, ups }: { open: boolean; onOpenChange: (o: boolean) => void; ups?: Ups }) {
   const [form, setForm] = useState<Form>(empty);
@@ -35,6 +75,7 @@ export function UpsDialog({ open, onOpenChange, ups }: { open: boolean; onOpenCh
         ? {
             name: ups.name,
             description: ups.description ?? "",
+            icon: ups.icon,
             host: ups.host,
             port: String(ups.port),
             upsName: ups.upsName,
@@ -45,7 +86,8 @@ export function UpsDialog({ open, onOpenChange, ups }: { open: boolean; onOpenCh
     );
   }, [open, ups]);
 
-  const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
+  const set = (key: Exclude<keyof Form, "icon">) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm({ ...form, [key]: e.target.value });
 
   const connection = () => ({
     id: ups?.id,
@@ -61,6 +103,7 @@ export function UpsDialog({ open, onOpenChange, ups }: { open: boolean; onOpenCh
       const body = {
         name: form.name,
         description: form.description || null,
+        icon: form.icon,
         host: form.host,
         port: Number(form.port) || 3493,
         upsName: form.upsName,
@@ -124,6 +167,26 @@ export function UpsDialog({ open, onOpenChange, ups }: { open: boolean; onOpenCh
               />
             </Field>
           </div>
+          <Field label="Icon">
+            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Icon">
+              <IconOption label="No icon" selected={!form.icon} onSelect={() => setForm({ ...form, icon: null })}>
+                <Ban />
+              </IconOption>
+              {UPS_ICONS.map((key) => {
+                const { icon: Icon, label } = UPS_ICON_INFO[key];
+                return (
+                  <IconOption
+                    key={key}
+                    label={label}
+                    selected={form.icon === key}
+                    onSelect={() => setForm({ ...form, icon: key })}
+                  >
+                    <Icon />
+                  </IconOption>
+                );
+              })}
+            </div>
+          </Field>
           <div className="grid grid-cols-[1fr_6rem] gap-3">
             <Field label="NUT host" htmlFor="ups-host">
               <Input id="ups-host" value={form.host} onChange={set("host")} placeholder="192.168.1.10" required />
