@@ -52,19 +52,55 @@ function UpsCard({ ups }: { ups: Ups }) {
   );
 }
 
+function BatteryHistoryCard({ ups }: { ups: Ups[] }) {
+  const [chartUps, setChartUps] = useState<string>("");
+  const [range, setRange] = useState("24h");
+
+  useEffect(() => {
+    if (!chartUps && ups.length) setChartUps(ups[0].id);
+  }, [ups, chartUps]);
+
+  return (
+    <Card className="xl:col-span-3">
+      <CardHeader>
+        <CardTitle>Battery history</CardTitle>
+        <CardAction className="flex flex-wrap items-center gap-2">
+          {ups.length > 1 && (
+            <Select value={chartUps} onValueChange={setChartUps}>
+              <SelectTrigger size="sm" className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ups.map((u) => (
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Tabs value={range} onValueChange={setRange}>
+            <TabsList>
+              {["6h", "24h", "7d", "30d"].map((r) => (
+                <TabsTrigger key={r} value={r}>
+                  {r}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </CardAction>
+      </CardHeader>
+      <CardContent>{chartUps && <BatteryChart upsId={chartUps} range={range} />}</CardContent>
+    </Card>
+  );
+}
+
 export function DashboardPage() {
   const { data, isPending } = useQuery({
     queryKey: ["overview"],
     queryFn: () => api.get<Overview>("/overview"),
     refetchInterval: 5_000,
   });
-  const [chartUps, setChartUps] = useState<string>("");
-  const [range, setRange] = useState("24h");
-
-  useEffect(() => {
-    if (!chartUps && data?.ups.length) setChartUps(data.ups[0].id);
-  }, [data, chartUps]);
-
   if (isPending || !data) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -125,37 +161,7 @@ export function DashboardPage() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-5">
-        <Card className="xl:col-span-3">
-          <CardHeader>
-            <CardTitle>Battery history</CardTitle>
-            <CardAction className="flex flex-wrap items-center gap-2">
-              {data.ups.length > 1 && (
-                <Select value={chartUps} onValueChange={setChartUps}>
-                  <SelectTrigger size="sm" className="w-40">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {data.ups.map((u) => (
-                      <SelectItem key={u.id} value={u.id}>
-                        {u.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              <Tabs value={range} onValueChange={setRange}>
-                <TabsList>
-                  {["6h", "24h", "7d", "30d"].map((r) => (
-                    <TabsTrigger key={r} value={r}>
-                      {r}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            </CardAction>
-          </CardHeader>
-          <CardContent>{chartUps && <BatteryChart upsId={chartUps} range={range} />}</CardContent>
-        </Card>
+        <BatteryHistoryCard ups={data.ups} />
 
         {/* On wide screens the card is taken out of flow so the chart sets the row height. */}
         <div className="relative xl:col-span-2">
