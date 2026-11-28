@@ -121,6 +121,8 @@ export const ups = sqliteTable("ups", {
   id: uuid(),
   name: text().notNull(),
   description: text(),
+  /** Optional icon key from shared/ups-icons. */
+  icon: text(),
   /** Set when a NUT host's agent manages this UPS. */
   nutHostId: text().references(() => nutHosts.id, { onDelete: "set null" }),
   host: text().notNull(),
