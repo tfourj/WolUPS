@@ -15,7 +15,7 @@ jobs:
         with:
           # Tags and history for the release notes.
           fetch-depth: 0
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: agent/go.mod
           cache-dependency-path: agent/go.sum
