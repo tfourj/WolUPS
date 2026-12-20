@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # --- Build the web UI ---
-FROM oven/bun:1.4.4-alpine AS build
+FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
@@ -9,13 +9,13 @@ COPY . .
 RUN bun run build
 
 # --- Production dependencies only ---
-FROM oven/bun:1.4.4-alpine AS deps
+FROM oven/bun:1.4.5-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
 # --- Runtime ---
-FROM oven/bun:1.4.4-alpine
+FROM oven/bun:1.4.5-alpine
 # Set by CI. Builds that are not a stable release show the short commit instead of the version.
 ARG WOLUPS_VERSION=""
 ARG WOLUPS_COMMIT=""
