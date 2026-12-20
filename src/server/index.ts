@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { websocket } from "hono/bun";
+import { websocket } from "@hono/bun";
 import { secureHeaders } from "hono/secure-headers";
 import { runMigrations } from "./db/client";
 import { COMMIT, VERSION } from "./build-info";

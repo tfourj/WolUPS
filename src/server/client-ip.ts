@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { getConnInfo } from "hono/bun";
+import { getConnInfo } from "@hono/bun";
 
 /**
  * Client IP for rate limiting and logs. WolUPS is meant to sit behind a reverse proxy

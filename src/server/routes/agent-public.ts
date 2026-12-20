@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { upgradeWebSocket } from "hono/bun";
+import { upgradeWebSocket } from "@hono/bun";
 import { redeemEnrollment, EnrollmentError } from "../agents/enroll";
 import { agentHub } from "../agents/hub";
 import { agentLabel } from "../agents/owner";
