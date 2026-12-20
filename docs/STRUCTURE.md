@@ -48,5 +48,5 @@ WolUPS/
 ├── scripts/                         README screenshot generator with demo data
 ├── docs/                            Configuration, build guide, versioning, screenshots and logo
 ├── .github/dependabot.yml           Weekly dependency update pull requests
-└── .github/workflows/               build (checks, Docker image, server release), agent and NUT agent releases
+└── .github/workflows/               build (checks, Docker image, server release), agent and NUT agent releases, Dependabot auto-merge
 ```

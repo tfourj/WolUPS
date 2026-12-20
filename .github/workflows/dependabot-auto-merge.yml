@@ -1,0 +1,54 @@
+name: Dependabot auto-merge
+
+# Merges Dependabot pull requests with only patch and minor updates once CI has passed on them.
+# Pull requests with a major update are left open for review.
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+    steps:
+      - name: Merge patch and minor updates
+        run: |
+          pr="$(gh pr list --head "$BRANCH" --base "$DEFAULT_BRANCH" --state open --author app/dependabot \
+            --json number,headRefOid --jq ".[] | select(.headRefOid == \"$SHA\") | .number")"
+          if [ -z "$pr" ]; then
+            echo "No open Dependabot pull request for $BRANCH at $SHA"
+            exit 0
+          fi
+
+          # Dependabot lists every updated dependency and its update type in the commit message.
+          message="$(gh api "repos/$GH_REPO/commits/$SHA" --jq .commit.message)"
+          if ! grep -q 'update-type: version-update:semver-' <<<"$message"; then
+            echo "#$pr has no update type, leaving it for review"
+            exit 0
+          fi
+          if grep -q 'update-type: version-update:semver-major' <<<"$message"; then
+            echo "#$pr includes a major update, leaving it for review"
+            exit 0
+          fi
+
+          gh pr merge "$pr" --squash --match-head-commit "$SHA"
+
+          # Merges made with GITHUB_TOKEN don't start workflows, so run CI on the new head of the default branch.
+          gh workflow run "$WORKFLOW_ID" --ref "$DEFAULT_BRANCH"
